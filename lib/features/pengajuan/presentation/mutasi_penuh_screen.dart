@@ -222,6 +222,9 @@ class _MutasiPenuhScreenState extends ConsumerState<MutasiPenuhScreen> {
                 SizedBox(
                   height: 52,
                   child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(110, 52),
+                    ),
                     onPressed: _loadingNop
                         ? null
                         : () => _cekNopExternal(_nopInputController.text),
