@@ -436,7 +436,9 @@ class _SpopFormScaffoldState extends ConsumerState<SpopFormScaffold> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               key: ValueKey('kec_$_selectedKecamatanId'),
-              initialValue: _selectedKecamatanId,
+              initialValue: _kecamatanList.any((e) => e.id == _selectedKecamatanId)
+                  ? _selectedKecamatanId
+                  : null,
               decoration: InputDecoration(
                 labelText: 'Kecamatan (Kota Solo) *',
                 errorText: _serverErrors?['op_kecamatan_id']?.first,
@@ -450,7 +452,9 @@ class _SpopFormScaffoldState extends ConsumerState<SpopFormScaffold> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               key: ValueKey('kel_${_selectedKecamatanId}_$_selectedKelurahanId'),
-              initialValue: _selectedKelurahanId,
+              initialValue: _kelurahanList.any((e) => e.id == _selectedKelurahanId)
+                  ? _selectedKelurahanId
+                  : null,
               decoration: InputDecoration(
                 labelText: 'Kelurahan *',
                 errorText: _serverErrors?['op_kelurahan_id']?.first,
@@ -508,22 +512,30 @@ class _SpopFormScaffoldState extends ConsumerState<SpopFormScaffold> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               key: ValueKey('subjek_$_selectedStatusSubjek'),
-              initialValue: _selectedStatusSubjek,
+              initialValue: PengajuanReferensi.statusSubjek.containsKey(_selectedStatusSubjek)
+                  ? _selectedStatusSubjek
+                  : PengajuanReferensi.statusSubjek.keys.first,
               decoration: const InputDecoration(labelText: 'Status Subjek *'),
               items: PengajuanReferensi.statusSubjek.entries
                   .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
                   .toList(),
-              onChanged: (v) => setState(() => _selectedStatusSubjek = v!),
+              onChanged: (v) {
+                if (v != null) setState(() => _selectedStatusSubjek = v);
+              },
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               key: ValueKey('pek_$_selectedPekerjaan'),
-              initialValue: _selectedPekerjaan,
+              initialValue: PengajuanReferensi.pekerjaan.containsKey(_selectedPekerjaan)
+                  ? _selectedPekerjaan
+                  : PengajuanReferensi.pekerjaan.keys.first,
               decoration: const InputDecoration(labelText: 'Pekerjaan *'),
               items: PengajuanReferensi.pekerjaan.entries
                   .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
                   .toList(),
-              onChanged: (v) => setState(() => _selectedPekerjaan = v!),
+              onChanged: (v) {
+                if (v != null) setState(() => _selectedPekerjaan = v);
+              },
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -676,12 +688,16 @@ class _SpopFormScaffoldState extends ConsumerState<SpopFormScaffold> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               key: ValueKey('tanah_$_selectedJenisTanah'),
-              initialValue: _selectedJenisTanah,
+              initialValue: PengajuanReferensi.jenisTanah.containsKey(_selectedJenisTanah)
+                  ? _selectedJenisTanah
+                  : PengajuanReferensi.jenisTanah.keys.first,
               decoration: const InputDecoration(labelText: 'Jenis Tanah *'),
               items: PengajuanReferensi.jenisTanah.entries
                   .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
                   .toList(),
-              onChanged: (v) => setState(() => _selectedJenisTanah = v!),
+              onChanged: (v) {
+                if (v != null) setState(() => _selectedJenisTanah = v);
+              },
             ),
             const SizedBox(height: 12),
             TextFormField(

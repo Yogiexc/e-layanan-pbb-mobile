@@ -174,7 +174,7 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
                   children: [
                     DropdownButtonFormField<String>(
                       key: ValueKey(_selectedNop),
-                      initialValue: _selectedNop,
+                      initialValue: validItems.any((e) => e.nop == _selectedNop) ? _selectedNop : null,
                       decoration: const InputDecoration(labelText: 'NOP Induk *'),
                       items: validItems
                           .map(

@@ -100,10 +100,10 @@ class _MutasiPenuhScreenState extends ConsumerState<MutasiPenuhScreen> {
       detailModel = NopDetailModel(
         nop: cekData.nop,
         opNamaJalan: 'Jl. Lokasi Objek NOP ${cekData.nop}',
-        opBlokNo: cekData.blok,
-        opKecamatanId: '3372${cekData.kecamatan}',
+        opBlokNo: cekData.blok.isNotEmpty ? cekData.blok : '001',
+        opKecamatanId: cekData.kecamatan.isNotEmpty ? cekData.kecamatan : '010',
         opKecamatanNama: 'Kecamatan ${cekData.kecamatan}',
-        opKelurahanId: '3372${cekData.kecamatan}${cekData.kelurahan}',
+        opKelurahanId: cekData.kelurahan.isNotEmpty ? cekData.kelurahan : '001',
         opKelurahanNama: 'Kelurahan ${cekData.kelurahan}',
         opRt: '001',
         opRw: '001',
