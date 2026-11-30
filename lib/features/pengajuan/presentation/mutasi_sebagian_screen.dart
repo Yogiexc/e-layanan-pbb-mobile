@@ -121,24 +121,41 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: Colors.amber.shade300),
+              ),
+              color: const Color(0xFFFEF3C7),
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Jenis Pelayanan',
-                      style: Theme.of(context).textTheme.bodySmall,
+                    Row(
+                      children: [
+                        Icon(Icons.info_outline, size: 20, color: Colors.amber.shade900),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Ketentuan Pemecahan Objek Pajak',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: Colors.amber.shade900,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Pendaftaran Mutasi Sebagian (Tanpa Lampiran Berkas)',
-                      style: TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
-                      'Cukup isi jumlah bidang pemecahan dan keterangan. Data tiap bidang akan dilengkapi oleh petugas admin.',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      '• Objek yang dipecah harus merupakan objek pajak milik pribadi (NOP akun Anda).\n'
+                      '• Pemecahan membagi 1 objek menjadi 2 bidang atau lebih (misal: memisahkan tanah kosong dan bangunan kost-an).\n'
+                      '• Perhatian: Setelah disetujui, NOP Induk akan dinonaktifkan dan diterbitkan NOP-NOP baru untuk masing-masing bidang pecahan.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.brown.shade900,
+                        height: 1.45,
+                      ),
                     ),
                   ],
                 ),

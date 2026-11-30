@@ -95,14 +95,15 @@ class NopDetailModel {
   });
 
   factory NopDetailModel.fromJson(Map<String, dynamic> json) {
+    final wp = json['wajib_pajak'] is Map ? json['wajib_pajak'] as Map<String, dynamic> : null;
     return NopDetailModel(
       nop: json['nop']?.toString() ?? '',
       opNamaJalan: json['op_nama_jalan']?.toString() ?? json['alamat']?.toString() ?? '-',
       opBlokNo: json['op_blok_no']?.toString() ?? '',
       opKecamatanId: json['op_kecamatan_id']?.toString() ?? '3372010',
-      opKecamatanNama: json['op_kecamatan_nama']?.toString() ?? 'Laweyan',
+      opKecamatanNama: json['op_kecamatan_nama']?.toString() ?? json['kecamatan']?.toString() ?? 'Laweyan',
       opKelurahanId: json['op_kelurahan_id']?.toString() ?? '3372010001',
-      opKelurahanNama: json['op_kelurahan_nama']?.toString() ?? 'Pajang',
+      opKelurahanNama: json['op_kelurahan_nama']?.toString() ?? json['kelurahan']?.toString() ?? 'Pajang',
       opRt: json['op_rt']?.toString() ?? '001',
       opRw: json['op_rw']?.toString() ?? '001',
       luasTanah: (json['luas_tanah'] as num?)?.toDouble() ?? 0.0,
@@ -111,12 +112,12 @@ class NopDetailModel {
       kodeZnt: json['kode_znt']?.toString() ?? 'AA',
       jumlahBangunan: (json['jumlah_bangunan'] as num?)?.toInt() ?? 1,
       noSertifikat: json['no_sertifikat']?.toString() ?? '-',
-      nik: json['nik']?.toString() ?? '3372010101900001',
-      namaSubjek: json['nama_subjek']?.toString() ?? 'Budi Santoso',
-      alamatSubjek: json['alamat_subjek']?.toString() ?? 'Jl. Slamet Riyadi No. 10',
-      npwp: json['npwp']?.toString() ?? '-',
-      pekerjaan: json['pekerjaan']?.toString() ?? 'lainnya',
-      statusSubjek: json['status_subjek']?.toString() ?? 'pemilik',
+      nik: wp?['nik']?.toString() ?? json['nik']?.toString() ?? '3372010101900001',
+      namaSubjek: wp?['nama_subjek']?.toString() ?? wp?['nama_wp']?.toString() ?? json['nama_subjek']?.toString() ?? 'Wajib Pajak Terdaftar',
+      alamatSubjek: wp?['wp_nama_jalan']?.toString() ?? json['alamat_subjek']?.toString() ?? 'Surakarta',
+      npwp: wp?['npwp']?.toString() ?? json['npwp']?.toString() ?? '-',
+      pekerjaan: wp?['pekerjaan']?.toString() ?? json['pekerjaan']?.toString() ?? 'lainnya',
+      statusSubjek: wp?['status_subjek']?.toString() ?? json['status_subjek']?.toString() ?? 'pemilik',
     );
   }
 }

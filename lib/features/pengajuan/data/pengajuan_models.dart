@@ -234,6 +234,7 @@ class NopCekResult {
   final String kelurahan;
   final String blok;
   final String? message;
+  final Map<String, dynamic>? detail;
 
   const NopCekResult({
     required this.exists,
@@ -242,16 +243,18 @@ class NopCekResult {
     required this.kelurahan,
     required this.blok,
     this.message,
+    this.detail,
   });
 
   factory NopCekResult.fromJson(String nop, Map<String, dynamic> json) {
     return NopCekResult(
       exists: json['ada'] == true || json['exists'] == true,
-      nop: nop,
+      nop: json['nop']?.toString() ?? nop,
       kecamatan: json['kecamatan']?.toString() ?? '',
       kelurahan: json['kelurahan']?.toString() ?? '',
       blok: json['blok']?.toString() ?? '',
       message: json['message']?.toString(),
+      detail: json['detail'] is Map<String, dynamic> ? json['detail'] as Map<String, dynamic> : null,
     );
   }
 }

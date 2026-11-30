@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/validators.dart';
 import '../../nop/data/nop_model.dart';
 import '../../nop/data/nop_repository.dart';
+import '../data/pengajuan_repository.dart';
 import 'widgets/spop_form_scaffold.dart';
 
 class MutasiPenuhScreen extends ConsumerStatefulWidget {
@@ -22,9 +23,11 @@ class MutasiPenuhScreen extends ConsumerStatefulWidget {
 }
 
 class _MutasiPenuhScreenState extends ConsumerState<MutasiPenuhScreen> {
+  final _nopInputController = TextEditingController();
   String? _selectedNop;
   NopDetailModel? _nopDetail;
   bool _loadingNop = false;
+  String? _nopError;
   Map<String, dynamic>? _populatedForm;
 
   @override
@@ -33,44 +36,122 @@ class _MutasiPenuhScreenState extends ConsumerState<MutasiPenuhScreen> {
     _selectedNop = widget.initialData?['nop']?.toString();
     _populatedForm = widget.initialData;
     if (_selectedNop != null && _selectedNop!.isNotEmpty) {
-      _loadNopDetail(_selectedNop!);
+      _nopInputController.text = _selectedNop!;
+      _cekNopExternal(_selectedNop!, isInitial: true);
     }
   }
 
-  Future<void> _loadNopDetail(String nop) async {
-    setState(() => _loadingNop = true);
-    final res = await ref.read(nopRepositoryProvider).getNopDetail(nop);
+  @override
+  void dispose() {
+    _nopInputController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _cekNopExternal(String rawNop, {bool isInitial = false}) async {
+    final nop = rawNop.trim();
+    if (nop.isEmpty) {
+      setState(() => _nopError = 'Masukkan nomor NOP target.');
+      return;
+    }
+
+    // Validasi QA: Mutasi Penuh diajukan oleh pemilik baru atas NOP milik orang lain.
+    // Jika NOP ini sudah menjadi milik akun sendiri, beri peringatan!
+    final userNopList = ref.read(nopListProvider).asData?.value ?? [];
+    final alreadyOwned = userNopList.any((e) =>
+        e.nop != null &&
+        (e.nop == nop || e.nop!.replaceAll(RegExp(r'\D'), '') == nop.replaceAll(RegExp(r'\D'), '')));
+
+    if (alreadyOwned && widget.revisiId == null) {
+      setState(() {
+        _nopError = 'NOP ini sudah terdaftar sebagai milik akun Anda. '
+            'Mutasi Penuh hanya diajukan untuk NOP milik pihak lain yang Anda beli/ambil alih.';
+        _selectedNop = null;
+        _nopDetail = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _loadingNop = true;
+      _nopError = null;
+    });
+
+    final cekRes = await ref.read(pengajuanRepositoryProvider).cekNop(nop);
     if (!mounted) return;
+
+    if (!cekRes.success || cekRes.data == null || !cekRes.data!.exists) {
+      setState(() {
+        _loadingNop = false;
+        _nopError = cekRes.message ?? 'NOP tidak ditemukan di basis data Oracle/PBB.';
+        _selectedNop = null;
+        _nopDetail = null;
+      });
+      return;
+    }
+
+    final cekData = cekRes.data!;
+    final detailMap = cekData.detail;
+
+    NopDetailModel? detailModel;
+    if (detailMap != null) {
+      detailModel = NopDetailModel.fromJson(detailMap);
+    } else {
+      // Fallback jika Oracle hanya return blok/wilayah ringkas
+      detailModel = NopDetailModel(
+        nop: cekData.nop,
+        opNamaJalan: 'Jl. Lokasi Objek NOP ${cekData.nop}',
+        opBlokNo: cekData.blok,
+        opKecamatanId: '3372${cekData.kecamatan}',
+        opKecamatanNama: 'Kecamatan ${cekData.kecamatan}',
+        opKelurahanId: '3372${cekData.kecamatan}${cekData.kelurahan}',
+        opKelurahanNama: 'Kelurahan ${cekData.kelurahan}',
+        opRt: '001',
+        opRw: '001',
+        luasTanah: 120.0,
+        luasBangunan: 80.0,
+        jenisTanah: 'tanah_bangunan',
+        kodeZnt: 'AA',
+        jumlahBangunan: 1,
+        noSertifikat: '-',
+        nik: '3372000000000000',
+        namaSubjek: 'Pemilik Terdahulu',
+        alamatSubjek: 'Kota Surakarta',
+        npwp: '-',
+        pekerjaan: 'lainnya',
+        statusSubjek: 'pemilik',
+      );
+    }
+
     setState(() {
       _loadingNop = false;
-      if (res.success && res.data != null) {
-        _nopDetail = res.data;
-        if (widget.initialData == null) {
-          _populatedForm = {
-            'nop': nop,
-            'op_nama_jalan': _nopDetail!.opNamaJalan,
-            'op_blok_no': _nopDetail!.opBlokNo,
-            'op_kecamatan_id': _nopDetail!.opKecamatanId,
-            'op_kelurahan_id': _nopDetail!.opKelurahanId,
-            'op_rt': _nopDetail!.opRt,
-            'op_rw': _nopDetail!.opRw,
-            'luas_tanah': _nopDetail!.luasTanah.toStringAsFixed(0),
-            'jenis_tanah': _nopDetail!.jenisTanah,
-            'no_sertifikat': _nopDetail!.noSertifikat,
-            'jumlah_bangunan': _nopDetail!.jumlahBangunan.toString(),
-          };
-        }
+      _selectedNop = cekData.nop;
+      _nopDetail = detailModel;
+      _nopError = null;
+
+      if (!isInitial || widget.initialData == null) {
+        _populatedForm = {
+          'nop': cekData.nop,
+          'op_nama_jalan': detailModel!.opNamaJalan,
+          'op_blok_no': detailModel.opBlokNo,
+          'op_kecamatan_id': detailModel.opKecamatanId,
+          'op_kelurahan_id': detailModel.opKelurahanId,
+          'op_rt': detailModel.opRt,
+          'op_rw': detailModel.opRw,
+          'luas_tanah': detailModel.luasTanah.toStringAsFixed(0),
+          'jenis_tanah': detailModel.jenisTanah,
+          'no_sertifikat': detailModel.noSertifikat,
+          'jumlah_bangunan': detailModel.jumlahBangunan.toString(),
+        };
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final nopAsync = ref.watch(nopListProvider);
     final isRevisi = widget.revisiId != null;
 
     return SpopFormScaffold(
-      title: isRevisi ? 'Revisi Mutasi Penuh' : 'Mutasi Penuh',
+      title: isRevisi ? 'Revisi Mutasi Penuh' : 'Mutasi Penuh (Balik Nama)',
       jenisTransaksiLabel: 'Mutasi / Perubahan Subjek dan Objek Pajak PBB P2',
       jenisSlug: 'mutasi_penuh',
       submitEndpoint:
@@ -79,7 +160,7 @@ class _MutasiPenuhScreenState extends ConsumerState<MutasiPenuhScreen> {
       existingBerkas: widget.existingBerkas,
       extraValidation: () {
         if (_selectedNop == null || _selectedNop!.isEmpty) {
-          return 'Pilih NOP yang akan dimutasi terlebih dahulu.';
+          return 'Masukkan dan cek NOP target yang akan dimutasi terlebih dahulu.';
         }
         return null;
       },
@@ -87,95 +168,151 @@ class _MutasiPenuhScreenState extends ConsumerState<MutasiPenuhScreen> {
       topSection: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.blue.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.blue.shade200),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Mutasi Penuh diajukan ketika Anda membeli atau menerima hak kepemilikan tanah/bangunan dari pemilik lain (NOP pihak lain). NOP tersebut akan dialihkan atas nama Anda.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.blue.shade900,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Text(
-            'Pilih NOP yang Diubah',
+            'Cari NOP Objek Pajak yang Dialihkan',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
           ),
           const SizedBox(height: 10),
-          nopAsync.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (_, _) => const Text('Gagal memuat daftar NOP.'),
-            data: (items) {
-              final validItems =
-                  items.where((e) => e.nop != null && e.nop!.isNotEmpty).toList();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: validItems.any((e) => e.nop == _selectedNop)
-                        ? _selectedNop
-                        : null,
-                    decoration: const InputDecoration(
-                      labelText: 'NOP Milik Akun *',
-                    ),
-                    items: validItems
-                        .map(
-                          (e) => DropdownMenuItem(
-                            value: e.nop,
-                            child: Text(e.nop!),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: isRevisi
-                        ? null
-                        : (val) {
-                            if (val != null) {
-                              setState(() => _selectedNop = val);
-                              _loadNopDetail(val);
-                            }
-                          },
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _nopInputController,
+                  enabled: !isRevisi,
+                  keyboardType: TextInputType.text,
+                  decoration: InputDecoration(
+                    labelText: 'Nomor Objek Pajak (NOP) *',
+                    hintText: 'Contoh: 33.72.010.005.005-0131.0',
+                    prefixIcon: const Icon(Icons.numbers, size: 20),
+                    errorText: _nopError,
                   ),
-                  if (_loadingNop)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: LinearProgressIndicator(),
-                    ),
-                  if (_nopDetail != null) ...[
-                    const SizedBox(height: 12),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Row(
-                              children: [
-                                Icon(Icons.info_outline, size: 18),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Data Lama Objek & Subjek (Referensi Read-Only)',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
+                ),
+              ),
+              if (!isRevisi) ...[
+                const SizedBox(width: 8),
+                SizedBox(
+                  height: 52,
+                  child: ElevatedButton.icon(
+                    onPressed: _loadingNop
+                        ? null
+                        : () => _cekNopExternal(_nopInputController.text),
+                    icon: _loadingNop
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.search, size: 18),
+                    label: const Text('Cek NOP'),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (_loadingNop)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: LinearProgressIndicator(),
+            ),
+          if (_nopDetail != null) ...[
+            const SizedBox(height: 14),
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: Colors.grey.shade300),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.check_circle, size: 20, color: Colors.green.shade600),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Data Referensi Pemilik Terdahulu (Read-Only)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
                             ),
-                            const Divider(height: 18),
-                            _detailRow('Alamat Objek', '${_nopDetail!.opNamaJalan} (RT ${_nopDetail!.opRt}/RW ${_nopDetail!.opRw})'),
-                            _detailRow('Wilayah', 'Kel. ${_nopDetail!.opKelurahanNama}, Kec. ${_nopDetail!.opKecamatanNama}'),
-                            _detailRow('Luas Tanah / Bangunan', '${_nopDetail!.luasTanah.toStringAsFixed(0)} m² / ${_nopDetail!.luasBangunan.toStringAsFixed(0)} m²'),
-                            _detailRow('Jenis Tanah / ZNT', '${_nopDetail!.jenisTanah} (ZNT: ${_nopDetail!.kodeZnt})'),
-                            _detailRow('Jml Bangunan / Sertifikat', '${_nopDetail!.jumlahBangunan} bgn / ${_nopDetail!.noSertifikat}'),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Wajib Pajak Lama:',
-                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-                            ),
-                            _detailRow('Nama / NIK', '${_nopDetail!.namaSubjek} (${AppValidators.maskNik(_nopDetail!.nik)})'),
-                            _detailRow('Alamat WP', _nopDetail!.alamatSubjek),
-                            _detailRow('NPWP / Pekerjaan', '${_nopDetail!.npwp} / ${_nopDetail!.pekerjaan}'),
-                          ],
+                          ),
                         ),
+                      ],
+                    ),
+                    const Divider(height: 18),
+                    _detailRow('NOP', _nopDetail!.nop),
+                    _detailRow('Alamat Objek', '${_nopDetail!.opNamaJalan} (RT ${_nopDetail!.opRt}/RW ${_nopDetail!.opRw})'),
+                    _detailRow('Wilayah', 'Kel. ${_nopDetail!.opKelurahanNama}, Kec. ${_nopDetail!.opKecamatanNama}'),
+                    _detailRow('Luas Tanah / Bgn', '${_nopDetail!.luasTanah.toStringAsFixed(0)} m² / ${_nopDetail!.luasBangunan.toStringAsFixed(0)} m²'),
+                    _detailRow('Jenis / ZNT', '${_nopDetail!.jenisTanah} (ZNT: ${_nopDetail!.kodeZnt})'),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.amber.shade200),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Pemilik Lama di Sistem PBB:',
+                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                          ),
+                          const SizedBox(height: 4),
+                          _detailRow('Nama Subjek', _nopDetail!.namaSubjek),
+                          _detailRow('NIK WP Lama', AppValidators.maskNik(_nopDetail!.nik)),
+                          _detailRow('Alamat WP Lama', _nopDetail!.alamatSubjek),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Silakan lengkapi formulir di bawah dengan data Anda sebagai Subjek / Wajib Pajak Baru.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        color: Colors.black87,
                       ),
                     ),
                   ],
-                ],
-              );
-            },
-          ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -188,7 +325,7 @@ class _MutasiPenuhScreenState extends ConsumerState<MutasiPenuhScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 130,
+            width: 120,
             child: Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
           ),
           Expanded(
