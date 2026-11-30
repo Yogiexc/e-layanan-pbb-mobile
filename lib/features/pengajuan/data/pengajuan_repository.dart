@@ -60,10 +60,33 @@ class PengajuanRepository {
     if (AppConfig.useMockData) {
       await Future.delayed(const Duration(milliseconds: 350));
       final clean = nop.trim();
+      
+      // Cocokkan dengan data seeder DemoSeeder
+      final seederMatch = PengajuanReferensi.seederNopList.firstWhere(
+        (e) => e['nop'] == clean || e['nop']?.replaceAll(RegExp(r'\D'), '') == clean.replaceAll(RegExp(r'\D'), ''),
+        orElse: () => {},
+      );
+
+      if (seederMatch.isNotEmpty) {
+        final detail = seederMatch['detail'] as Map<String, dynamic>;
+        return ApiResponse<NopCekResult>(
+          success: true,
+          message: 'NOP ditemukan di database seeder.',
+          data: NopCekResult(
+            exists: true,
+            nop: clean,
+            kecamatan: detail['kd_kecamatan']?.toString() ?? '010',
+            kelurahan: detail['kd_kelurahan']?.toString() ?? '005',
+            blok: detail['kd_blok']?.toString() ?? '005',
+            detail: detail,
+          ),
+        );
+      }
+
       if (clean.length < 10) {
         return ApiResponse<NopCekResult>(
           success: false,
-          message: 'NOP tidak ditemukan di basis data Oracle.',
+          message: 'NOP tidak ditemukan di sistem data PBB.',
         );
       }
       final parts = clean.split('.');

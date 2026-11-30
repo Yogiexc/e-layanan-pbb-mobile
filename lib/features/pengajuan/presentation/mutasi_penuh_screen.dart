@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/validators.dart';
 import '../../nop/data/nop_model.dart';
 import '../../nop/data/nop_repository.dart';
+import '../data/pengajuan_models.dart';
 import '../data/pengajuan_repository.dart';
 import 'widgets/spop_form_scaffold.dart';
 
@@ -82,7 +83,7 @@ class _MutasiPenuhScreenState extends ConsumerState<MutasiPenuhScreen> {
     if (!cekRes.success || cekRes.data == null || !cekRes.data!.exists) {
       setState(() {
         _loadingNop = false;
-        _nopError = cekRes.message ?? 'NOP tidak ditemukan di basis data Oracle/PBB.';
+        _nopError = cekRes.message ?? 'NOP tidak ditemukan di sistem data PBB.';
         _selectedNop = null;
         _nopDetail = null;
       });
@@ -200,7 +201,51 @@ class _MutasiPenuhScreenState extends ConsumerState<MutasiPenuhScreen> {
                   fontWeight: FontWeight.w700,
                 ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
+          // Bantuan / Rekomendasi NOP dari Database Seeder
+          if (!isRevisi) ...[
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Atau pilih dari data pengujian seeder:',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: PengajuanReferensi.seederNopList.map((item) {
+                    final nop = item['nop'] as String;
+                    final pemilik = item['pemilik'] as String;
+                    final isSelected = _selectedNop == nop;
+                    return ActionChip(
+                      avatar: Icon(
+                        isSelected ? Icons.check_circle : Icons.copy,
+                        size: 16,
+                        color: isSelected ? Colors.green.shade800 : Colors.blue.shade800,
+                      ),
+                      label: Text(
+                        '$nop ($pemilik)',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        ),
+                      ),
+                      backgroundColor: isSelected ? Colors.green.shade50 : null,
+                      onPressed: _loadingNop
+                          ? null
+                          : () {
+                              _nopInputController.text = nop;
+                              _cekNopExternal(nop);
+                            },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 10),
+              ],
+            ),
+          ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
