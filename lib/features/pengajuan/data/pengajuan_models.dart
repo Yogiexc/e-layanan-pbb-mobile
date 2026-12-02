@@ -226,6 +226,7 @@ class PengajuanReferensi {
   static List<BerkasRequirement> berkasForJenis(String jenis) {
     switch (jenis) {
       case 'objek_baru':
+      case 'mutasi_sebagian':
         return const [
           BerkasRequirement(key: 'ktp', label: 'Lampiran KTP', wajib: true),
           BerkasRequirement(key: 'kk', label: 'Lampiran KK', wajib: false),
