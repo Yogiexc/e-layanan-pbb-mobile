@@ -18,5 +18,7 @@ void main() {
 
     expect(find.byType(MutasiSebagianScreen), findsOneWidget);
     expect(find.text('Tambah Bidang'), findsOneWidget);
+    expect(find.text('Lampiran Berkas Bidang 1'), findsOneWidget);
+    expect(find.text('Lampiran KTP'), findsWidgets);
   });
 }
