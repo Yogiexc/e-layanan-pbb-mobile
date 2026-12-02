@@ -200,55 +200,21 @@ class PengajuanRepository {
 
   Future<ApiResponse<Map<String, dynamic>>> submitMutasiSebagian({
     required String nop,
-    required int jumlahBidang,
     required String keterangan,
+    required bool pernyataan,
+    required List<Map<String, dynamic>> bidang,
+    required Map<String, UploadedBerkas> berkas,
   }) async {
-    if (AppConfig.useMockData) {
-      await Future.delayed(const Duration(milliseconds: 600));
-      _nopRepository.addMockSubmission(
-        nop: nop,
-        alamat: 'Pemecahan $jumlahBidang bidang dari NOP $nop',
-        luasTanah: 200.0,
-        jenis: 'mutasi_sebagian',
-        formData: {
-          'nop': nop,
-          'jumlah_bidang': jumlahBidang,
-          'keterangan': keterangan,
-        },
-        berkasUrls: {},
-      );
-      return ApiResponse<Map<String, dynamic>>(
-        success: true,
-        message: 'Pengajuan Mutasi Sebagian berhasil dikirim (Mode Mockup).',
-        data: {'id': 101, 'nomor': 'ELY-2026-00101'},
-      );
-    }
-
-    try {
-      final res = await _dio.post(
-        '/pengajuan/mutasi-sebagian',
-        data: {
-          'nop': nop,
-          'jumlah_bidang': jumlahBidang,
-          'keterangan': keterangan,
-        },
-      );
-      return ApiResponse<Map<String, dynamic>>.fromJson(
-        res.data,
-        (data) => data is Map<String, dynamic> ? data : {},
-      );
-    } on DioException catch (e) {
-      if (e.response?.data is Map<String, dynamic>) {
-        return ApiResponse<Map<String, dynamic>>.fromJson(
-          e.response!.data as Map<String, dynamic>,
-          null,
-        );
-      }
-      return ApiResponse<Map<String, dynamic>>(
-        success: false,
-        message: 'Gagal mengirim Mutasi Sebagian.',
-      );
-    }
+    return submitMultipart(
+      endpoint: '/pengajuan/mutasi-sebagian',
+      fields: {
+        'nop': nop,
+        'keterangan': keterangan,
+        'pernyataan': pernyataan,
+        'bidang': bidang,
+      },
+      berkas: berkas,
+    );
   }
 
   Future<ApiResponse<PengajuanDetailModel>> getPengajuanDetail(int id) async {
