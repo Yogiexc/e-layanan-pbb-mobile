@@ -202,6 +202,13 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
     }
   }
 
+  double get _totalLuasBidang {
+    return _bidangList.fold<double>(0.0, (sum, b) {
+      final val = double.tryParse(b.luasTanah.text.trim().replaceAll(',', '.')) ?? 0.0;
+      return sum + val;
+    });
+  }
+
   void _showError(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -221,6 +228,14 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
 
     if (!(_formKey.currentState?.validate() ?? false)) {
       _showError('Periksa kembali isian formulir yang masih merah.');
+      return;
+    }
+
+    if (_nopDetail != null && _totalLuasBidang > _nopDetail!.luasTanah) {
+      _showError(
+        'Total luas tanah seluruh bidang (${_totalLuasBidang.toStringAsFixed(0)} m²) '
+        'tidak boleh melebihi luas tanah NOP Induk (${_nopDetail!.luasTanah.toStringAsFixed(0)} m²).',
+      );
       return;
     }
 
@@ -277,6 +292,140 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
       }
       _showError(detailPesan);
     }
+  }
+
+  Widget _buildLuasVisualisasi() {
+    final maxLuas = _nopDetail!.luasTanah;
+    final totalLuas = _totalLuasBidang;
+    final isOver = totalLuas > maxLuas;
+    final sisa = maxLuas - totalLuas;
+
+    final colors = [
+      const Color(0xFF9E1B22),
+      const Color(0xFFD49E35),
+      const Color(0xFF2E7D32),
+      const Color(0xFF1565C0),
+      const Color(0xFF6A1B9A),
+      const Color(0xFFE65100),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isOver ? const Color(0xFFFEF2F2) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isOver ? const Color(0xFFEF4444) : Colors.grey.shade300,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Visualisasi Pembagian Luas Tanah',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isOver
+                      ? const Color(0xFFFEE2E2)
+                      : const Color(0xFFDCFCE7),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${totalLuas.toStringAsFixed(0)} / ${maxLuas.toStringAsFixed(0)} m²',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 11.5,
+                    color: isOver
+                        ? const Color(0xFFB91C1C)
+                        : const Color(0xFF15803D),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              height: 14,
+              color: Colors.grey.shade200,
+              child: Row(
+                children: [
+                  for (var i = 0; i < _bidangList.length; i++)
+                    Builder(
+                      builder: (_) {
+                        final luas = double.tryParse(
+                              _bidangList[i].luasTanah.text.trim().replaceAll(',', '.'),
+                            ) ??
+                            0.0;
+                        if (luas <= 0 || maxLuas <= 0) return const SizedBox.shrink();
+                        final flex = ((luas / (isOver ? totalLuas : maxLuas)) * 1000).round().clamp(1, 1000);
+                        return Expanded(
+                          flex: flex,
+                          child: Container(
+                            margin: const EdgeInsets.only(right: 1.5),
+                            color: colors[i % colors.length],
+                          ),
+                        );
+                      },
+                    ),
+                  if (!isOver && sisa > 0 && maxLuas > 0)
+                    Spacer(
+                      flex: ((sisa / maxLuas) * 1000).round().clamp(1, 1000),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            children: List.generate(_bidangList.length, (i) {
+              final luas = double.tryParse(
+                    _bidangList[i].luasTanah.text.trim().replaceAll(',', '.'),
+                  ) ??
+                  0.0;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: colors[i % colors.length],
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Bidang ${i + 1}: ${luas.toStringAsFixed(0)} m²',
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ],
+              );
+            }),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            isOver
+                ? 'Peringatan: Total luas bidang (${totalLuas.toStringAsFixed(0)} m²) melebihi batas maksimal NOP Induk (${maxLuas.toStringAsFixed(0)} m²).'
+                : 'Sisa luas yang belum terbagi: ${sisa.toStringAsFixed(0)} m² (Maksimal total ${maxLuas.toStringAsFixed(0)} m²).',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: isOver ? FontWeight.w600 : FontWeight.normal,
+              color: isOver ? const Color(0xFFB91C1C) : Colors.black54,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildDetailRow(String label, String value) {
@@ -812,7 +961,11 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
                 return null;
               },
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+            if (_nopDetail != null) ...[
+              _buildLuasVisualisasi(),
+              const SizedBox(height: 16),
+            ],
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
