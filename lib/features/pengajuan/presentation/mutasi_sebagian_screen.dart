@@ -35,6 +35,7 @@ class _BidangFormState {
   String pekerjaan = 'lainnya';
   String jenisTanah = 'tanah_bangunan';
   String? geometryGeoJson;
+  final Map<String, UploadedBerkas> uploadedBerkas = {};
 
   void fillFromNopDetail(NopDetailModel detail, {double? suggestedLuas}) {
     opNamaJalan.text = detail.opNamaJalan;
@@ -133,7 +134,6 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
     _BidangFormState(),
   ];
 
-  final Map<String, UploadedBerkas> _uploadedBerkas = {};
   Map<String, List<String>>? _serverErrors;
 
   String? _selectedNop;
@@ -248,10 +248,12 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
     }
 
     final reqs = PengajuanReferensi.berkasForJenis('mutasi_sebagian');
-    for (final req in reqs) {
-      if (req.wajib && !_uploadedBerkas.containsKey(req.key)) {
-        _showError('Berkas wajib "${req.label}" belum diunggah.');
-        return;
+    for (var i = 0; i < _bidangList.length; i++) {
+      for (final req in reqs) {
+        if (req.wajib && !_bidangList[i].uploadedBerkas.containsKey(req.key)) {
+          _showError('Berkas wajib "${req.label}" pada Bidang ${i + 1} belum diunggah.');
+          return;
+        }
       }
     }
 
@@ -266,7 +268,7 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
           keterangan: _keteranganController.text.trim(),
           pernyataan: _pernyataanChecked,
           bidang: _bidangList.map((b) => b.toMap()).toList(),
-          berkas: _uploadedBerkas,
+          bidangBerkas: _bidangList.map((b) => b.uploadedBerkas).toList(),
         );
 
     if (!mounted) return;
@@ -818,6 +820,26 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
               onTap: () => _openMapForBidang(index),
             ),
           ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Lampiran Berkas Bidang ${index + 1}',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+          ),
+          const SizedBox(height: 8),
+          BerkasUploadSection(
+            requirements: PengajuanReferensi.berkasForJenis('mutasi_sebagian'),
+            uploadedFiles: b.uploadedBerkas,
+            serverErrors: _serverErrors,
+            onFilePicked: (key, file) {
+              setState(() => b.uploadedBerkas[key] = file);
+            },
+            onFileRemoved: (key) {
+              setState(() => b.uploadedBerkas.remove(key));
+            },
+          ),
         ],
       ),
     );
@@ -826,7 +848,6 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
   @override
   Widget build(BuildContext context) {
     final nopAsync = ref.watch(nopListProvider);
-    final reqs = PengajuanReferensi.berkasForJenis('mutasi_sebagian');
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mutasi Sebagian / Pemecahan')),
@@ -990,26 +1011,7 @@ class _MutasiSebagianScreenState extends ConsumerState<MutasiSebagianScreen> {
             ..._bidangList.asMap().entries.map(
                   (entry) => _buildBidangCard(entry.key, entry.value),
                 ),
-            const SizedBox(height: 8),
-            Text(
-              'Lampiran Berkas',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: 10),
-            BerkasUploadSection(
-              requirements: reqs,
-              uploadedFiles: _uploadedBerkas,
-              serverErrors: _serverErrors,
-              onFilePicked: (key, file) {
-                setState(() => _uploadedBerkas[key] = file);
-              },
-              onFileRemoved: (key) {
-                setState(() => _uploadedBerkas.remove(key));
-              },
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
               'Pernyataan Subjek Pajak',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(

@@ -203,17 +203,31 @@ class PengajuanRepository {
     required String keterangan,
     required bool pernyataan,
     required List<Map<String, dynamic>> bidang,
-    required Map<String, UploadedBerkas> berkas,
+    required List<Map<String, UploadedBerkas>> bidangBerkas,
   }) async {
+    final bidangPayload = <Map<String, dynamic>>[];
+    for (var i = 0; i < bidang.length; i++) {
+      final map = Map<String, dynamic>.from(bidang[i]);
+      if (!AppConfig.useMockData && i < bidangBerkas.length) {
+        for (final entry in bidangBerkas[i].entries) {
+          map[entry.key] = await MultipartFile.fromFile(
+            entry.value.path,
+            filename: entry.value.fileName,
+          );
+        }
+      }
+      bidangPayload.add(map);
+    }
+
     return submitMultipart(
       endpoint: '/pengajuan/mutasi-sebagian',
       fields: {
         'nop': nop,
         'keterangan': keterangan,
         'pernyataan': pernyataan,
-        'bidang': bidang,
+        'bidang': bidangPayload,
       },
-      berkas: berkas,
+      berkas: const {},
     );
   }
 
