@@ -381,54 +381,140 @@ class NopCekResult {
   }
 }
 
+class PengajuanBerkasItem {
+  final String key;
+  final String namaJenis;
+  final String namaFile;
+  final bool? statusVerifikasi;
+  final String? catatan;
+  final int? noBidang;
+
+  const PengajuanBerkasItem({
+    required this.key,
+    required this.namaJenis,
+    required this.namaFile,
+    this.statusVerifikasi,
+    this.catatan,
+    this.noBidang,
+  });
+}
+
+class PengajuanRiwayatItem {
+  final String status;
+  final String? catatan;
+  final String oleh;
+  final String? waktu;
+
+  const PengajuanRiwayatItem({
+    required this.status,
+    this.catatan,
+    required this.oleh,
+    this.waktu,
+  });
+}
+
 class PengajuanDetailModel {
   final int id;
   final String nomor;
   final String jenis;
+  final String jenisLabel;
   final String status;
+  final String? nop;
   final String? catatanPenolakan;
+  final String? catatanAdmin;
   final Map<String, dynamic> formData;
   final Map<String, String> berkasUrls;
+  final List<PengajuanBerkasItem> berkasItems;
+  final List<PengajuanRiwayatItem> riwayatStatus;
 
   const PengajuanDetailModel({
     required this.id,
     required this.nomor,
     required this.jenis,
+    this.jenisLabel = '',
     required this.status,
+    this.nop,
     this.catatanPenolakan,
+    this.catatanAdmin,
     required this.formData,
     required this.berkasUrls,
+    this.berkasItems = const [],
+    this.riwayatStatus = const [],
   });
 
   factory PengajuanDetailModel.fromJson(Map<String, dynamic> json) {
     final rawBerkas = json['berkas'];
     final parsedBerkas = <String, String>{};
+    final parsedItems = <PengajuanBerkasItem>[];
+
     if (rawBerkas is List) {
       for (final item in rawBerkas) {
         if (item is Map) {
-          final key = item['key']?.toString();
-          final fileName = item['nama_file']?.toString() ?? item['nama_jenis']?.toString() ?? 'Tersimpan';
-          if (key != null && key.isNotEmpty) {
+          final key = item['key']?.toString() ?? '';
+          final namaJenis = item['nama_jenis']?.toString() ?? key.toUpperCase();
+          final fileName = item['nama_file']?.toString() ?? namaJenis;
+          if (key.isNotEmpty) {
             parsedBerkas[key] = fileName;
           }
+          parsedItems.add(
+            PengajuanBerkasItem(
+              key: key,
+              namaJenis: namaJenis,
+              namaFile: fileName,
+              statusVerifikasi: item['status_verifikasi'] as bool?,
+              catatan: item['catatan']?.toString(),
+              noBidang: (item['no_bidang'] as num?)?.toInt(),
+            ),
+          );
         }
       }
     } else if (rawBerkas is Map) {
       rawBerkas.forEach((k, v) {
-        if (v != null) parsedBerkas[k.toString()] = v.toString();
+        if (v != null) {
+          parsedBerkas[k.toString()] = v.toString();
+          parsedItems.add(
+            PengajuanBerkasItem(
+              key: k.toString(),
+              namaJenis: k.toString().toUpperCase(),
+              namaFile: v.toString(),
+            ),
+          );
+        }
       });
+    }
+
+    final rawRiwayat = json['riwayat_status'];
+    final parsedRiwayat = <PengajuanRiwayatItem>[];
+    if (rawRiwayat is List) {
+      for (final r in rawRiwayat) {
+        if (r is Map) {
+          parsedRiwayat.add(
+            PengajuanRiwayatItem(
+              status: r['status']?.toString() ?? '-',
+              catatan: r['catatan']?.toString(),
+              oleh: r['oleh']?.toString() ?? 'Sistem',
+              waktu: r['waktu']?.toString(),
+            ),
+          );
+        }
+      }
     }
 
     return PengajuanDetailModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
-      nomor: json['nomor']?.toString() ?? '-',
+      nomor: json['nomor_pendaftaran']?.toString() ?? json['nomor']?.toString() ?? '-',
       jenis: json['jenis']?.toString() ?? 'objek_baru',
+      jenisLabel: json['jenis_label']?.toString() ?? '',
       status: json['status']?.toString() ?? 'menunggu',
+      nop: json['nop']?.toString(),
       catatanPenolakan: json['catatan_penolakan']?.toString(),
+      catatanAdmin: json['catatan_admin']?.toString(),
       formData: (json['data_form'] as Map<String, dynamic>?) ??
           (json['form'] as Map<String, dynamic>?) ??
           {},
       berkasUrls: parsedBerkas,
+      berkasItems: parsedItems,
+      riwayatStatus: parsedRiwayat,
     );
   }
 }

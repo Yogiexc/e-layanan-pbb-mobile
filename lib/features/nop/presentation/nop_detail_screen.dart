@@ -151,14 +151,14 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    item.nop ?? 'NOP belum terbit',
+                                    _detail?.nop ?? item.nop ?? 'NOP belum terbit',
                                     style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
-                                StatusBadge(status: item.status),
+                                StatusBadge(status: _detail?.status ?? item.status),
                               ],
                             ),
                             const Divider(height: 24),
@@ -167,7 +167,18 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
                               'Luas Tanah',
                               '${item.luasTanah.toStringAsFixed(0)} m²',
                             ),
-                            if (item.pengajuanTerakhir != null) ...[
+                            if (_detail != null) ...[
+                              _InfoRow('No. Pendaftaran', _detail!.nomor),
+                              _InfoRow(
+                                'Jenis Layanan',
+                                _detail!.jenisLabel.isNotEmpty
+                                    ? _detail!.jenisLabel
+                                    : _detail!.jenis.replaceAll('_', ' '),
+                              ),
+                              if (_detail!.catatanAdmin != null &&
+                                  _detail!.catatanAdmin!.isNotEmpty)
+                                _InfoRow('Catatan Admin', _detail!.catatanAdmin!),
+                            ] else if (item.pengajuanTerakhir != null) ...[
                               _InfoRow(
                                 'No. Pendaftaran',
                                 item.pengajuanTerakhir!.nomor,
@@ -183,86 +194,240 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
                     ),
                     if (_detail != null) ...[
                       const SizedBox(height: 16),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Data Wajib Pajak',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              const Divider(height: 20),
-                              _InfoRow(
-                                'Nama Subjek',
-                                _detail!.formData['nama_subjek']?.toString() ??
-                                    '-',
-                              ),
-                              _InfoRow(
-                                'NIK',
-                                AppValidators.maskNik(
-                                  _detail!.formData['nik']?.toString(),
-                                ),
-                              ),
-                              _InfoRow(
-                                'No. Telepon',
-                                _detail!.formData['no_telp']?.toString() ?? '-',
-                              ),
-                              _InfoRow(
-                                'No. Sertifikat',
-                                _detail!.formData['no_sertifikat']?.toString() ??
-                                    '-',
-                              ),
-                            ],
+                      _SectionCard(
+                        title: 'Letak Objek Pajak',
+                        children: [
+                          _InfoRow('Nama Jalan', _val(_detail!.formData['op_nama_jalan'])),
+                          _InfoRow('Blok / No. Rumah', _val(_detail!.formData['op_blok_no'])),
+                          _InfoRow(
+                            'RT / RW',
+                            '${_val(_detail!.formData['op_rt'])} / ${_val(_detail!.formData['op_rw'])}',
                           ),
-                        ),
+                          _InfoRow(
+                            'Kelurahan',
+                            _val(_detail!.formData['op_kelurahan_nama'] ?? _detail!.formData['op_kelurahan_id']),
+                          ),
+                          _InfoRow(
+                            'Kecamatan',
+                            _val(_detail!.formData['op_kecamatan_nama'] ?? _detail!.formData['op_kecamatan_id']),
+                          ),
+                          if (_hasVal(_detail!.formData['nop_bersama']))
+                            _InfoRow('NOP Bersama', _val(_detail!.formData['nop_bersama'])),
+                          if (_hasVal(_detail!.formData['no_sppt_lama']))
+                            _InfoRow('No. SPPT Lama', _val(_detail!.formData['no_sppt_lama'])),
+                        ],
                       ),
-                      if (_detail!.berkasUrls.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      _SectionCard(
+                        title: 'Data Tanah & Bangunan',
+                        children: [
+                          _InfoRow(
+                            'Luas Tanah',
+                            _hasVal(_detail!.formData['luas_tanah'])
+                                ? '${_detail!.formData['luas_tanah']} m²'
+                                : '${item.luasTanah.toStringAsFixed(0)} m²',
+                          ),
+                          _InfoRow(
+                            'Jenis Tanah',
+                            _val(_detail!.formData['jenis_tanah']).replaceAll('_', ' '),
+                          ),
+                          _InfoRow('Kode ZNT', _val(_detail!.formData['kode_znt'])),
+                          _InfoRow('No. Sertifikat', _val(_detail!.formData['no_sertifikat'])),
+                          _InfoRow('Jumlah Bangunan', _val(_detail!.formData['jumlah_bangunan'])),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      _SectionCard(
+                        title: 'Data Subjek / Wajib Pajak',
+                        children: [
+                          _InfoRow('Nama Subjek', _val(_detail!.formData['nama_subjek'])),
+                          _InfoRow(
+                            'NIK',
+                            AppValidators.maskNik(_detail!.formData['nik']?.toString()),
+                          ),
+                          _InfoRow(
+                            'Status Subjek',
+                            _val(_detail!.formData['status_subjek']).replaceAll('_', ' '),
+                          ),
+                          _InfoRow(
+                            'Pekerjaan',
+                            _val(_detail!.formData['pekerjaan']).replaceAll('_', ' '),
+                          ),
+                          _InfoRow('No. Telepon', _val(_detail!.formData['no_telp'])),
+                          _InfoRow('NPWP', _val(_detail!.formData['npwp'])),
+                          _InfoRow('Alamat Subjek', _formatAlamatSubjek(_detail!.formData)),
+                        ],
+                      ),
+                      if (_detail!.berkasItems.isNotEmpty) ...[
                         const SizedBox(height: 16),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Berkas Terlampir',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                const Divider(height: 20),
-                                ..._detail!.berkasUrls.entries.map(
-                                  (e) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: Row(
+                        _SectionCard(
+                          title: 'Berkas Terlampir (${_detail!.berkasItems.length})',
+                          children: _detail!.berkasItems.map((b) {
+                            final statusColor = b.statusVerifikasi == true
+                                ? const Color(0xFF15803D)
+                                : b.statusVerifikasi == false
+                                    ? const Color(0xFFB91C1C)
+                                    : Colors.grey.shade700;
+                            final statusText = b.statusVerifikasi == true
+                                ? 'Sesuai'
+                                : b.statusVerifikasi == false
+                                    ? 'Tidak Sesuai'
+                                    : 'Belum Dicek';
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(Icons.description_outlined, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Icon(Icons.description_outlined,
-                                            size: 18),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            '${e.key.toUpperCase()}: ${e.value}',
-                                            style: const TextStyle(fontSize: 13),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                b.noBidang != null
+                                                    ? '${b.namaJenis} (Bidang ${b.noBidang})'
+                                                    : b.namaJenis,
+                                                style: const TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: statusColor.withValues(alpha: 0.12),
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                statusText,
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: statusColor,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        Text(
+                                          b.namaFile,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey.shade700,
                                           ),
                                         ),
+                                        if (b.catatan != null && b.catatan!.isNotEmpty)
+                                          Text(
+                                            'Catatan: ${b.catatan}',
+                                            style: const TextStyle(
+                                              fontSize: 11.5,
+                                              color: Color(0xFFB91C1C),
+                                            ),
+                                          ),
                                       ],
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                      if (_detail!.riwayatStatus.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        _SectionCard(
+                          title: 'Riwayat Status',
+                          children: _detail!.riwayatStatus.map((r) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(Icons.history, size: 18),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${r.status.toUpperCase()} · ${r.oleh}',
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        if (r.catatan != null && r.catatan!.isNotEmpty)
+                                          Text(
+                                            r.catatan!,
+                                            style: const TextStyle(fontSize: 12),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
                         ),
                       ],
                     ],
                   ],
                 ),
+    );
+  }
+  bool _hasVal(dynamic v) => v != null && v.toString().trim().isNotEmpty && v.toString().trim() != '-';
+
+  String _val(dynamic v) => _hasVal(v) ? v.toString().trim() : '-';
+
+  String _formatAlamatSubjek(Map<String, dynamic> f) {
+    final parts = <String>[
+      if (_hasVal(f['wp_nama_jalan'])) f['wp_nama_jalan'].toString().trim(),
+      if (_hasVal(f['wp_blok_no'])) f['wp_blok_no'].toString().trim(),
+      if (_hasVal(f['wp_rt']) || _hasVal(f['wp_rw']))
+        'RT ${_val(f['wp_rt'])}/RW ${_val(f['wp_rw'])}',
+      if (_hasVal(f['wp_kelurahan'])) f['wp_kelurahan'].toString().trim(),
+      if (_hasVal(f['wp_kecamatan'])) f['wp_kecamatan'].toString().trim(),
+      if (_hasVal(f['wp_kabupaten_kota'])) f['wp_kabupaten_kota'].toString().trim(),
+      if (_hasVal(f['wp_kode_pos'])) f['wp_kode_pos'].toString().trim(),
+    ];
+    return parts.isEmpty ? '-' : parts.join(', ');
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const _SectionCard({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
+            ),
+            const Divider(height: 20),
+            ...children,
+          ],
+        ),
+      ),
     );
   }
 }
