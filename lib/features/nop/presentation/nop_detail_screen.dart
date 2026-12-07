@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../../pengajuan/data/pengajuan_models.dart';
 import '../../pengajuan/data/pengajuan_repository.dart';
@@ -243,6 +246,16 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
                           children: [
                             _InfoRow('Tipe Geometri', _geoType(_detail!.formData['geometry'])),
                             _InfoRow('Koordinat', _geoCoords(_detail!.formData['geometry'])),
+                            if (_buildMapPreview(_detail!.formData['geometry']) case final mapWidget?) ...[
+                              const SizedBox(height: 8),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: SizedBox(
+                                  height: 200,
+                                  child: mapWidget,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ],
@@ -427,6 +440,74 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
       return coords.toString();
     }
     return geo.toString();
+  }
+
+  Widget? _buildMapPreview(dynamic geo) {
+    if (geo is! Map || geo['coordinates'] == null) return null;
+    final type = geo['type']?.toString();
+    final coords = geo['coordinates'];
+
+    LatLng? center;
+    final List<Marker> markers = [];
+    final List<Polygon> polygons = [];
+
+    if (type == 'Point' && coords is List && coords.length >= 2) {
+      final lng = (coords[0] as num?)?.toDouble();
+      final lat = (coords[1] as num?)?.toDouble();
+      if (lat != null && lng != null) {
+        center = LatLng(lat, lng);
+        markers.add(
+          Marker(
+            point: center,
+            width: 36,
+            height: 36,
+            child: const Icon(Icons.location_on, color: AppTheme.primary, size: 34),
+          ),
+        );
+      }
+    } else if (type == 'Polygon' && coords is List && coords.isNotEmpty) {
+      final ring = coords[0];
+      if (ring is List && ring.isNotEmpty) {
+        final pts = <LatLng>[];
+        for (final p in ring) {
+          if (p is List && p.length >= 2) {
+            final lng = (p[0] as num?)?.toDouble();
+            final lat = (p[1] as num?)?.toDouble();
+            if (lat != null && lng != null) {
+              pts.add(LatLng(lat, lng));
+            }
+          }
+        }
+        if (pts.isNotEmpty) {
+          center = pts.first;
+          polygons.add(
+            Polygon(
+              points: pts,
+              color: AppTheme.primary.withValues(alpha: 0.25),
+              borderColor: AppTheme.primary,
+              borderStrokeWidth: 2.5,
+            ),
+          );
+        }
+      }
+    }
+
+    if (center == null) return null;
+
+    return FlutterMap(
+      options: MapOptions(
+        initialCenter: center,
+        initialZoom: 17,
+      ),
+      children: [
+        TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          userAgentPackageName: 'id.go.surakarta.elayanan_pbb',
+        ),
+        if (polygons.isNotEmpty) PolygonLayer(polygons: polygons),
+        if (markers.isNotEmpty) MarkerLayer(markers: markers),
+      ],
+    );
   }
 }
 
