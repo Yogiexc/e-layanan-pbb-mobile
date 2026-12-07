@@ -211,8 +211,51 @@ class _NopListScreenState extends ConsumerState<NopListScreen> {
                     );
                   }
 
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                  final totalAktif = allItems
+                      .where((e) =>
+                          e.status.toLowerCase() == 'terdaftar' ||
+                          e.status.toLowerCase() == 'disetujui')
+                      .length;
+                  final totalLuas = allItems.fold<double>(
+                    0.0,
+                    (sum, e) => sum + e.luasTanah,
+                  );
+
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppTheme.primary.withValues(alpha: 0.15),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _SummaryStat(
+                                label: 'Total Objek',
+                                value: '${allItems.length}',
+                              ),
+                              _SummaryStat(
+                                label: 'NOP Aktif',
+                                value: '$totalAktif',
+                              ),
+                              _SummaryStat(
+                                label: 'Total Luas',
+                                value: '${totalLuas.toStringAsFixed(0)} m²',
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                     itemCount: items.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
@@ -348,6 +391,41 @@ class _NopListScreenState extends ConsumerState<NopListScreen> {
                                             ),
                                           ],
                                         ),
+                                        if (item.status.toLowerCase() == 'menunggu') ...[
+                                          const SizedBox(height: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 6,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppTheme.statusPendingText.withValues(alpha: 0.08),
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.hourglass_top_rounded,
+                                                  size: 14,
+                                                  color: AppTheme.statusPendingText,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Expanded(
+                                                  child: Text(
+                                                    item.nop == null || item.nop!.isEmpty
+                                                        ? 'Tahap 1: Verifikasi Berkas & Penerbitan NOP'
+                                                        : 'Tahap 2: Menunggu Penentuan ZNT',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight: FontWeight.w600,
+                                                      color: AppTheme.statusPendingText,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
                                         const SizedBox(height: 14),
                                         const Divider(),
                                         const SizedBox(height: 10),
@@ -415,6 +493,37 @@ class _NopListScreenState extends ConsumerState<NopListScreen> {
                                             ),
                                           ],
                                         ),
+                                        if (item.status.toLowerCase() == 'terdaftar' ||
+                                            item.status.toLowerCase() == 'disetujui') ...[
+                                          const SizedBox(height: 12),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: OutlinedButton.icon(
+                                                  style: OutlinedButton.styleFrom(
+                                                    minimumSize: const Size(0, 36),
+                                                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                                                  ),
+                                                  onPressed: () => context.push('/pengajuan/mutasi-sebagian'),
+                                                  icon: const Icon(Icons.call_split, size: 15),
+                                                  label: const Text('Pecah NOP', style: TextStyle(fontSize: 12)),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                child: OutlinedButton.icon(
+                                                  style: OutlinedButton.styleFrom(
+                                                    minimumSize: const Size(0, 36),
+                                                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                                                  ),
+                                                  onPressed: () => context.push('/pengajuan/mutasi-penggabungan'),
+                                                  icon: const Icon(Icons.merge_type, size: 15),
+                                                  label: const Text('Gabung NOP', style: TextStyle(fontSize: 12)),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
                                       ],
                                     ),
                                   ),
@@ -425,13 +534,45 @@ class _NopListScreenState extends ConsumerState<NopListScreen> {
                         ),
                       );
                     },
-                  );
+                  ),
+                ),
+              ],
+            );
                 },
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SummaryStat extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _SummaryStat({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w800,
+            color: AppTheme.primary,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11),
+        ),
+      ],
     );
   }
 }
