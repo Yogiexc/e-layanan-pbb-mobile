@@ -236,6 +236,16 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
                           _InfoRow('Jumlah Bangunan', _val(_detail!.formData['jumlah_bangunan'])),
                         ],
                       ),
+                      if (_detail!.formData['geometry'] != null) ...[
+                        const SizedBox(height: 16),
+                        _SectionCard(
+                          title: 'Titik / Bidang Lokasi (GeoJSON)',
+                          children: [
+                            _InfoRow('Tipe Geometri', _geoType(_detail!.formData['geometry'])),
+                            _InfoRow('Koordinat', _geoCoords(_detail!.formData['geometry'])),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       _SectionCard(
                         title: 'Data Subjek / Wajib Pajak',
@@ -399,6 +409,24 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
       if (_hasVal(f['wp_kode_pos'])) f['wp_kode_pos'].toString().trim(),
     ];
     return parts.isEmpty ? '-' : parts.join(', ');
+  }
+
+  String _geoType(dynamic geo) {
+    if (geo is Map) {
+      return geo['type']?.toString() ?? '-';
+    }
+    return 'GeoJSON';
+  }
+
+  String _geoCoords(dynamic geo) {
+    if (geo is Map && geo['coordinates'] != null) {
+      final coords = geo['coordinates'];
+      if (coords is List && coords.length >= 2 && coords[0] is num && coords[1] is num) {
+        return 'Lat: ${coords[1]}, Lng: ${coords[0]}';
+      }
+      return coords.toString();
+    }
+    return geo.toString();
   }
 }
 
