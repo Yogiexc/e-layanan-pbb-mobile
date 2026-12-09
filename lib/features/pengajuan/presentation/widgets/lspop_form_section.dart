@@ -57,7 +57,7 @@ Map<String, dynamic> defaultLspopItem(int bangunanKe) => {
       'jml_lantai_bng': '1',
       'thn_dibangun_bng': '',
       'thn_renovasi_bng': '',
-      'daya_listrik': '',
+      'daya_listrik': null,
       'kondisi_bng': 'Baik',
       'jns_konstruksi_bng': 'Beton',
       'jns_atap_bng': 'GTG Beton/Alumunium',
@@ -193,7 +193,8 @@ class LspopFormSection extends StatelessWidget {
                 _numField(
                   label: 'Daya Listrik Terpasang (watt)',
                   initialValue: data['daya_listrik']?.toString() ?? '',
-                  onChanged: (v) => onChanged(i, 'daya_listrik', v),
+                  onChanged: (v) =>
+                      onChanged(i, 'daya_listrik', int.tryParse(v.trim())),
                 ),
                 const SizedBox(height: 10),
                 _dropdownList(
