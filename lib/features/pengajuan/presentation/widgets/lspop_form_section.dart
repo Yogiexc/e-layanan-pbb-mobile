@@ -134,7 +134,7 @@ class LspopFormSection extends StatelessWidget {
                 'LSPOP Bangunan ke-${i + 1}',
                 style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
               ),
-              childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+              childrenPadding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
               children: [
                 _dropdownMap(
                   label: 'Jenis Transaksi',
