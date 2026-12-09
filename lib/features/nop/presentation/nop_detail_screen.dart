@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
+import '../../../core/network/token_storage.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../../pengajuan/data/pengajuan_models.dart';
@@ -30,6 +31,79 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
     if (widget.item.pengajuanTerakhir != null) {
       _fetchDetail();
     }
+  }
+
+  Future<void> _showBerkasPreview(PengajuanBerkasItem b, String url) async {
+    final token = await ref.read(tokenStorageProvider).getToken();
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      b.namaJenis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(ctx).size.height * 0.65,
+              ),
+              child: InteractiveViewer(
+                child: Image.network(
+                  url,
+                  headers: token != null
+                      ? {'Authorization': 'Bearer $token'}
+                      : null,
+                  fit: BoxFit.contain,
+                  loadingBuilder: (context, child, progress) {
+                    if (progress == null) return child;
+                    return const SizedBox(
+                      height: 200,
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  },
+                  errorBuilder: (context, error, stackTrace) => Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.broken_image_outlined, size: 48, color: Colors.grey),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Gagal memuat pratinjau (${b.namaFile})',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 13, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _fetchDetail() async {
@@ -357,6 +431,24 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
                                             style: const TextStyle(
                                               fontSize: 11.5,
                                               color: Color(0xFFB91C1C),
+                                            ),
+                                          ),
+                                        if (_detail!.berkasUrls[b.key] != null &&
+                                            _detail!.berkasUrls[b.key]!.isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 6),
+                                            child: OutlinedButton.icon(
+                                              onPressed: () => _showBerkasPreview(
+                                                b,
+                                                _detail!.berkasUrls[b.key]!,
+                                              ),
+                                              icon: const Icon(Icons.visibility_outlined, size: 16),
+                                              label: const Text('Lihat Lampiran'),
+                                              style: OutlinedButton.styleFrom(
+                                                visualDensity: VisualDensity.compact,
+                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                              ),
                                             ),
                                           ),
                                       ],
