@@ -286,8 +286,8 @@ class LspopFormSection extends StatelessWidget {
                     Expanded(
                       child: _dropdownList(
                         label: 'Finishing Kolam',
-                        value: data['kolam_plester']?.toString() ?? 'Diplester',
-                        options: const ['Diplester', 'Dengan pelapis'],
+                        value: data['kolam_plester']?.toString() ?? 'Tidak Ada',
+                        options: const ['Tidak Ada', 'Diplester', 'Dengan pelapis'],
                         onChanged: (v) => onChanged(i, 'kolam_plester', v),
                       ),
                     ),
@@ -307,8 +307,8 @@ class LspopFormSection extends StatelessWidget {
                     Expanded(
                       child: _dropdownList(
                         label: 'Bahan Pagar',
-                        value: data['bahan_pagar']?.toString() ?? 'Bata/Batako',
-                        options: LspopReferensi.bahanPagarList,
+                        value: data['bahan_pagar']?.toString() ?? 'Tidak Ada',
+                        options: ['Tidak Ada', ...LspopReferensi.bahanPagarList],
                         onChanged: (v) => onChanged(i, 'bahan_pagar', v),
                       ),
                     ),
