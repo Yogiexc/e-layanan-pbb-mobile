@@ -6,6 +6,7 @@ import '../../../../core/utils/validators.dart';
 import '../../data/pengajuan_models.dart';
 import '../../data/pengajuan_repository.dart';
 import 'berkas_upload_section.dart';
+import 'lspop_form_section.dart';
 import '../../../nop/data/nop_repository.dart';
 
 class SpopFormControllers {
@@ -135,8 +136,23 @@ class _SpopFormScaffoldState extends ConsumerState<SpopFormScaffold> {
   String? _geometryGeoJson;
 
   final Map<String, UploadedBerkas> _uploadedBerkas = {};
+  List<Map<String, dynamic>> _bangunanList = [];
   Map<String, List<String>>? _serverErrors;
   bool _isSubmitting = false;
+
+  void _syncBangunanCount(int count) {
+    final target = count.clamp(0, 20);
+    if (_bangunanList.length == target) return;
+    setState(() {
+      if (_bangunanList.length < target) {
+        for (var i = _bangunanList.length; i < target; i++) {
+          _bangunanList.add(defaultLspopItem(i + 1));
+        }
+      } else {
+        _bangunanList = _bangunanList.sublist(0, target);
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -297,6 +313,7 @@ class _SpopFormScaffoldState extends ConsumerState<SpopFormScaffold> {
       'jenis_tanah': _selectedJenisTanah,
       'no_sertifikat': _c.noSertifikat.text.trim(),
       'jumlah_bangunan': int.tryParse(_c.jumlahBangunan.text.trim()) ?? 0,
+      if (_bangunanList.isNotEmpty) 'bangunan': _bangunanList,
       'pernyataan': true,
       'geometry': _geometryGeoJson,
       if (widget.extraFields != null) ...widget.extraFields!(),
@@ -715,12 +732,22 @@ class _SpopFormScaffoldState extends ConsumerState<SpopFormScaffold> {
               decoration: const InputDecoration(
                 labelText: 'Jumlah Bangunan *',
               ),
+              onChanged: (v) {
+                final parsed = int.tryParse(v.trim()) ?? 0;
+                _syncBangunanCount(parsed);
+              },
               validator: (v) {
                 final parsed = int.tryParse(v?.trim() ?? '');
                 if (parsed == null || parsed < 0) {
                   return 'Isi bilangan bulat 0 atau lebih';
                 }
                 return null;
+              },
+            ),
+            LspopFormSection(
+              items: _bangunanList,
+              onChanged: (idx, key, val) {
+                setState(() => _bangunanList[idx][key] = val);
               },
             ),
             const SizedBox(height: 14),

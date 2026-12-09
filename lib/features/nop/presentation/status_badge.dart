@@ -16,12 +16,19 @@ class StatusBadge extends StatelessWidget {
     IconData icon;
 
     switch (status.toLowerCase()) {
+      case 'perlu_revisi':
+        bg = AppTheme.statusPendingBg;
+        text = AppTheme.statusPendingText;
+        border = AppTheme.statusPendingBorder;
+        icon = Icons.edit_note_rounded;
+        label = 'Perlu Revisi';
+        break;
       case 'ditolak':
         bg = AppTheme.statusRejectedBg;
         text = AppTheme.statusRejectedText;
         border = AppTheme.statusRejectedBorder;
         icon = Icons.cancel_rounded;
-        label = 'Perlu Revisi';
+        label = 'Ditolak';
         break;
       case 'disetujui':
       case 'terdaftar':

@@ -419,6 +419,8 @@ class PengajuanDetailModel {
   final String jenis;
   final String jenisLabel;
   final String status;
+  final String? tahap;
+  final String? tahapLabel;
   final String? nop;
   final String? catatanPenolakan;
   final String? catatanAdmin;
@@ -433,6 +435,8 @@ class PengajuanDetailModel {
     required this.jenis,
     this.jenisLabel = '',
     required this.status,
+    this.tahap,
+    this.tahapLabel,
     this.nop,
     this.catatanPenolakan,
     this.catatanAdmin,
@@ -506,6 +510,8 @@ class PengajuanDetailModel {
       jenis: json['jenis']?.toString() ?? 'objek_baru',
       jenisLabel: json['jenis_label']?.toString() ?? '',
       status: json['status']?.toString() ?? 'menunggu',
+      tahap: json['tahap']?.toString(),
+      tahapLabel: json['tahap_label']?.toString(),
       nop: json['nop']?.toString(),
       catatanPenolakan: json['catatan_penolakan']?.toString(),
       catatanAdmin: json['catatan_admin']?.toString(),

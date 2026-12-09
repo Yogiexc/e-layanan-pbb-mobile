@@ -72,7 +72,8 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final isDitolak = item.status.toLowerCase() == 'ditolak';
+    final st = (_detail?.status ?? item.status).toLowerCase();
+    final isDitolak = st == 'ditolak' || st == 'perlu_revisi';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Objek & Pengajuan')),
@@ -178,6 +179,9 @@ class _NopDetailScreenState extends ConsumerState<NopDetailScreen> {
                                     ? _detail!.jenisLabel
                                     : _detail!.jenis.replaceAll('_', ' '),
                               ),
+                              if (_detail!.tahapLabel != null &&
+                                  _detail!.tahapLabel!.isNotEmpty)
+                                _InfoRow('Tahap Proses', _detail!.tahapLabel!),
                               if (_detail!.catatanAdmin != null &&
                                   _detail!.catatanAdmin!.isNotEmpty)
                                 _InfoRow('Catatan Admin', _detail!.catatanAdmin!),
